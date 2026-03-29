@@ -28,12 +28,21 @@ const GameLogic = (entities: any, { touches, time, dispatch }: any) => {
   // Let's assume we add 'score' to the entities or just calculate it from deleted obstacles.
   // BETTER: App.tsx can pass the current score into the entities object.
   
+  const SPAWN_INTERVAL = 1000;
   const currentScore = entities.score || 0;
+
+  // Level Win Condition: Every 10 points completed
+  if (currentScore > 0 && currentScore % 10 === 0 && entities.lastWinScore !== currentScore) {
+    entities.lastWinScore = currentScore; // Prevent multiple dispatches for same score
+    dispatch({ type: "level-win" });
+    return entities;
+  }
+
   const level = Math.floor(currentScore / 10) + 1;
   // Balanced speed scaling: +1.5 per level
   const currentSpeed = ROAD_SPEED + (level - 1) * 1.5;
   // Balanced spawn rate: -100ms per level, minimum 500ms
-  const currentSpawnInterval = Math.max(500, OBSTACLE_SPAWN_INTERVAL - (level - 1) * 100);
+  const currentSpawnInterval = Math.max(500, SPAWN_INTERVAL - (level - 1) * 100);
 
   // Move and Spawn Obstacles
   Object.keys(entities).forEach((key) => {
@@ -45,7 +54,10 @@ const GameLogic = (entities: any, { touches, time, dispatch }: any) => {
       // Remove if off screen
       if (entities[key].position[1] > SCREEN_HEIGHT + OBSTACLE_HEIGHT) {
         delete entities[key];
-        dispatch({ type: "score" });
+        // Increment score directly in entities for reliable logic
+        const newScore = (entities.score || 0) + 1;
+        entities.score = newScore;
+        dispatch({ type: "score", value: newScore });
       } else {
         // Collision detection - using smaller hitboxes for better feel with large images
         const distY = Math.abs(player.position[1] - entities[key].position[1]);

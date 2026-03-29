@@ -50,6 +50,7 @@ export default function App() {
             position: [SCREEN_WIDTH / 2, SCREEN_HEIGHT - 120],
             renderer: Car,
           },
+          score: score, // Pass score to the logic system for leveling
         }}
         running={running}
       >
@@ -62,6 +63,7 @@ export default function App() {
             <>
               <Text style={styles.gameOverText}>CRASHED!</Text>
               <Text style={styles.scoreText}>SCORE: {score}</Text>
+              <Text style={styles.levelText}>LEVEL: {Math.floor(score / 10) + 1}</Text>
             </>
           )}
           <TouchableOpacity style={styles.button} onPress={startGame}>
@@ -73,6 +75,7 @@ export default function App() {
       {running && (
         <View style={styles.scoreBoard}>
           <Text style={styles.scoreBoardText}>SCORE: {score}</Text>
+          <Text style={styles.levelBoardText}>LEVEL: {Math.floor(score / 10) + 1}</Text>
         </View>
       )}
     </View>
@@ -137,5 +140,17 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 22,
     fontWeight: "bold",
+  },
+  levelBoardText: {
+    color: "#fbbf24",
+    fontSize: 18,
+    fontWeight: "bold",
+    marginTop: 5,
+  },
+  levelText: {
+    color: "#fbbf24",
+    fontSize: 24,
+    fontWeight: "bold",
+    marginBottom: 20,
   },
 });

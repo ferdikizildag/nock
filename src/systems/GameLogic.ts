@@ -1,6 +1,6 @@
 import React from "react";
 import Obstacle from "../components/Obstacle";
-import { OBSTACLE_WIDTH, OBSTACLE_HEIGHT, CAR_WIDTH, CAR_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, ROAD_SPEED } from "../utils/constants";
+import { OBSTACLE_WIDTH, OBSTACLE_HEIGHT, CAR_WIDTH, CAR_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, ROAD_SPEED, OBSTACLE_SPAWN_INTERVAL } from "../utils/constants";
 
 let lastSpawnTime = 0;
 
@@ -20,10 +20,27 @@ const GameLogic = (entities: any, { touches, time, dispatch }: any) => {
     if (player.position[0] > ROAD_START + ROAD_WIDTH - CAR_WIDTH / 2) player.position[0] = ROAD_START + ROAD_WIDTH - CAR_WIDTH / 2;
   }
 
+  // Calculate Level and Difficulty
+  // We use the score from the state transmitted via dispatch/event
+  // However, for immediate feedback in the loop, we can track level inside or pass it.
+  // Here we'll derive it from the entities if possible, but the best way is to use the score.
+  // Since score is managed in App.tsx, we can pass it via entities or just use a local counter if we had one.
+  // Let's assume we add 'score' to the entities or just calculate it from deleted obstacles.
+  // BETTER: App.tsx can pass the current score into the entities object.
+  
+  const currentScore = entities.score || 0;
+  const level = Math.floor(currentScore / 10) + 1;
+  // Balanced speed scaling: +1.5 per level
+  const currentSpeed = ROAD_SPEED + (level - 1) * 1.5;
+  // Balanced spawn rate: -100ms per level, minimum 500ms
+  const currentSpawnInterval = Math.max(500, OBSTACLE_SPAWN_INTERVAL - (level - 1) * 100);
+
   // Move and Spawn Obstacles
   Object.keys(entities).forEach((key) => {
     if (key.startsWith("obstacle_")) {
-      entities[key].position[1] += ROAD_SPEED;
+      // Use individual speed if available, otherwise currentSpeed
+      const speed = entities[key].speed || currentSpeed;
+      entities[key].position[1] += speed;
 
       // Remove if off screen
       if (entities[key].position[1] > SCREEN_HEIGHT + OBSTACLE_HEIGHT) {
@@ -42,18 +59,26 @@ const GameLogic = (entities: any, { touches, time, dispatch }: any) => {
     }
   });
 
-  // Spawn new obstacle every 1.5 seconds in one of 3 lanes
-  if (time.current - lastSpawnTime > 1500) {
+  // Spawn new obstacle based on dynamic interval
+  if (time.current - lastSpawnTime > currentSpawnInterval) {
     lastSpawnTime = time.current;
     const id = Date.now();
     const lane = Math.floor(Math.random() * 3); // 0, 1, or 2
     const laneCenterX = ROAD_START + (lane * LANE_WIDTH) + (LANE_WIDTH / 2);
 
+    // Moderate speed variation for this specific obstacle (+/- 10% of currentSpeed)
+    const speedVariation = currentSpeed * 0.1;
+    const randomSpeed = currentSpeed + (Math.random() * speedVariation * 2 - speedVariation);
+
     entities[`obstacle_${id}`] = {
       position: [laneCenterX, -OBSTACLE_HEIGHT],
       renderer: Obstacle,
+      speed: randomSpeed,
     };
   }
+
+  // Sync level back if needed for UI, but App.tsx will handle it
+  entities.level = level;
 
   return entities;
 };
